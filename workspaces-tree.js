@@ -307,10 +307,15 @@ function handleMove(key, index, extra) {
 }
 
 // --- actions -----------------------------------------------------------------
+// cmux refuses to close a tab or workspace with a running process (an agent,
+// a long command) unless forced, and the sidebar has no confirmation dialog:
+// the explicit ✕ / Close click is the confirmation.
+const closeWorkspace = (id) => cmux("workspace.close", { workspace_id: id, force: true });
+
 function closeTab(w, t) {
   // cmux refuses to close a workspace's last surface: close the workspace.
-  if ((w.tabs ?? []).length <= 1) cmux("workspace.close", { workspace_id: w.id });
-  else if (t.surfaceId) cmux("surface.close", { surface_id: t.surfaceId });
+  if ((w.tabs ?? []).length <= 1) closeWorkspace(w.id);
+  else if (t.surfaceId) cmux("surface.close", { surface_id: t.surfaceId, force: true });
 }
 
 function focusTab(w, t) {
@@ -327,7 +332,7 @@ function wsContextMenu(w) {
     Divider(),
     Button("New workspace", () => createWorkspace()),
     Divider(),
-    Button("Close", () => cmux("workspace.close", { workspace_id: w().id })).destructive(),
+    Button("Close", () => closeWorkspace(w().id)).destructive(),
   ];
 }
 
@@ -361,7 +366,7 @@ function headerRow(e) {
       // tab count, shown only while collapsed
       Text(() => (isCollapsed(w().id) ? String((w().tabs ?? []).length) : ""))
         .font(10).color("tertiary").monospaced(),
-      closeIcon("Close workspace", () => cmux("workspace.close", { workspace_id: w().id })),
+      closeIcon("Close workspace", () => closeWorkspace(w().id)),
       Image("chevron.right")
         .font(9).weight("semibold").color("tertiary")
         .rotation(() => (isCollapsed(w().id) ? 0 : 90))
